@@ -60,6 +60,7 @@ def main():
         "request_id": request_id,
         "results_time": (fn_end - fn_begin) * 1_000_000,
         "is_cold": cold,
+        "container_id": socket.gethostname(),
         "result": {"result": result, "status": status},
     }
 

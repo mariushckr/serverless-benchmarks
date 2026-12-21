@@ -2,6 +2,7 @@ const http = require('http');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const os = require('os');
 
 const PORT = process.env.PORT || 8080;
 const COLD_MARKER = path.join('/tmp', 'cold_run');
@@ -73,6 +74,7 @@ const server = http.createServer((req, res) => {
       request_id: requestId,
       results_time: resultsTimeMicro,
       is_cold: cold,
+      container_id: os.hostname(),
       result: { result: result, status: status },
     };
 

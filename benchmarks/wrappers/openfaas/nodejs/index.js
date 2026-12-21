@@ -1,4 +1,5 @@
 const path = require('path'), fs = require('fs');
+const os = require('os');
 const http = require('http');
 
 async function main(args) {
@@ -44,6 +45,7 @@ async function main(args) {
     result: ret,
     request_id: request_id,
     is_cold: is_cold,
+    container_id: os.hostname(),
   };
 }
 

@@ -1,3 +1,4 @@
+import datetime
 import json
 import os
 import random
@@ -281,6 +282,10 @@ class Stream(Experiment):
                     "connection_time",
                     "client_time",
                     "provider_time",
+                    "function",
+                    "client_begin_unix",
+                    "failed",
+                    "container_id",
                 ]
             )
             for func in experiments.functions():
@@ -294,8 +299,19 @@ class Stream(Experiment):
                             invoc.times.http_startup,
                             invoc.times.client,
                             invoc.provider_times.execution,
+                            func,
+                            unix_time(invoc.times.client_begin),
+                            invoc.stats.failure,
+                            invoc.output.get("container_id", ""),
                         ]
                     )
+
+
+def unix_time(value) -> float:
+    """client_begin is a datetime, or its str() after loading the results from JSON."""
+    if isinstance(value, str):
+        value = datetime.datetime.fromisoformat(value)
+    return value.timestamp()
 
 
 def rng_poisson(rng: random.Random, mean: float) -> int:

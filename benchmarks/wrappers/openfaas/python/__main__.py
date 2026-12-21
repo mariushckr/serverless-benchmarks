@@ -1,6 +1,7 @@
 import logging
 import datetime
 import os
+import socket
 import json
 import sys
 from flask import Flask, request
@@ -51,6 +52,7 @@ def invoke_function(args):
             "request_id": args.get('request-id', 'unknown'),
             "results_time": results_time,
             "is_cold": is_cold,
+            "container_id": socket.gethostname(),
             "result": log_data,
         }
     except Exception as e:
