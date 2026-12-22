@@ -42,6 +42,7 @@ class HTTPTrigger(Trigger):
         )
 
         begin = datetime.datetime.now()
+        payload = {**payload, "invocation-timestamp": int(begin.timestamp() * 1000)}
         try:
             resp = requests.post(
                 self.gateway_url,

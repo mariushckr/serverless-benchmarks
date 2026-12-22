@@ -85,7 +85,7 @@ class OpenFaaSContainer(DockerContainer):
             os.path.join(dockerfile_path, self.name(), language_name, "Dockerfile.function"),
             os.path.join(build_dir, "Dockerfile"),
         )
-        
+
         # For OpenFaaS, copy __main__.py to build directory
         for fn in os.listdir(directory):
             file = os.path.join(directory, fn)
@@ -116,6 +116,10 @@ class OpenFaaSContainer(DockerContainer):
             version_req = os.path.join(build_dir, f"requirements.txt.{language_version}")
             if os.path.exists(version_req):
                 shutil.copy2(version_req, req_file)
+        if language_name == "nodejs":
+            version_pkg = os.path.join(build_dir, f"package.json.{language_version}")
+            if os.path.exists(version_pkg):
+                shutil.copy2(version_pkg, os.path.join(build_dir, "package.json"))
 
         with open(os.path.join(build_dir, ".dockerignore"), "w") as f:
             f.write("Dockerfile")

@@ -7,6 +7,7 @@ from typing import Dict, List, TYPE_CHECKING
 from sebs.faas.system import System as FaaSSystem
 from sebs.faas.function import Trigger
 from sebs.experiments.experiment import Experiment
+from sebs.experiments.stream import unix_time
 from sebs.experiments.result import Result as ExperimentResult
 from sebs.experiments.config import Config as ExperimentConfig
 from sebs.utils import serialize
@@ -236,7 +237,19 @@ class Batch(Experiment):
         with open(out_file, "w") as csvfile:
             writer = csv.writer(csvfile, delimiter=",")
             writer.writerow(
-                ["is_cold", "exec_time", "connection_time", "client_time", "provider_time"]
+                [
+                    "is_cold",
+                    "exec_time",
+                    "connection_time",
+                    "client_time",
+                    "provider_time",
+                    "workload",
+                    "function",
+                    "client_begin_unix",
+                    "failed",
+                    "container_id",
+                    "cpu_time",
+                ]
             )
             for func in experiments.functions():
                 for request_id, invoc in experiments.invocations(func).items():
@@ -247,6 +260,12 @@ class Batch(Experiment):
                             invoc.times.http_startup,
                             invoc.times.client,
                             invoc.provider_times.execution,
+                            func,
+                            func,
+                            unix_time(invoc.times.client_begin),
+                            invoc.stats.failure,
+                            invoc.output.get("container_id", ""),
+                            invoc.output.get("cpu_time", ""),
                         ]
                     )
 

@@ -131,9 +131,8 @@ class OpenFaaS(System):
         if storage is not None:
             storage_cfg = storage.config
             envs.extend(["--env", f"MINIO_STORAGE_CONNECTION_URL={storage_cfg.address}"])
-            envs.extend(["--env", f"MINIO_ADDRESS={storage_cfg.address}"])
-            envs.extend(["--env", f"MINIO_ACCESS_KEY={storage_cfg.access_key}"])
-            envs.extend(["--env", f"MINIO_SECRET_KEY={storage_cfg.secret_key}"])
+            envs.extend(["--env", f"MINIO_STORAGE_ACCESS_KEY={storage_cfg.access_key}"])
+            envs.extend(["--env", f"MINIO_STORAGE_SECRET_KEY={storage_cfg.secret_key}"])
 
         # Handle NoSQL storage if benchmark uses it
         if code_package.uses_nosql and self.system_resources is not None:

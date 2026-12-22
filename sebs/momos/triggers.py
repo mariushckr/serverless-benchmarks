@@ -85,6 +85,7 @@ class CLITrigger(Trigger):
         return_content = json.loads(result_content)
         inner = return_content.get("result", return_content)
         faas_result.parse_benchmark_output(inner)
+        faas_result.stats.failure = inner.get("status") == "failed"
         faas_result.request_id = inner.get("request_id", return_content.get("invocationId", ""))
         return faas_result
 
@@ -265,6 +266,7 @@ class HTTPTrigger(Trigger):
 
         inner = parsed.get("result", parsed)
         faas_result.parse_benchmark_output(inner)
+        faas_result.stats.failure = inner.get("status") == "failed"
         faas_result.request_id = inner.get("request_id", request_id)
         return faas_result
 

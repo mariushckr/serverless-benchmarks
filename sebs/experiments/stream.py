@@ -286,6 +286,7 @@ class Stream(Experiment):
                     "client_begin_unix",
                     "failed",
                     "container_id",
+                    "cpu_time",
                 ]
             )
             for func in experiments.functions():
@@ -303,6 +304,7 @@ class Stream(Experiment):
                             unix_time(invoc.times.client_begin),
                             invoc.stats.failure,
                             invoc.output.get("container_id", ""),
+                            invoc.output.get("cpu_time", ""),
                         ]
                     )
 

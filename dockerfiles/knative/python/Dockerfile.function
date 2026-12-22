@@ -6,6 +6,7 @@ ENV PYTHON_VERSION=${VERSION}
 WORKDIR /function
 COPY . /function
 RUN pip install --no-cache-dir -r requirements.txt
+RUN touch __init__.py
 
 ENV PORT=8080
 EXPOSE 8080

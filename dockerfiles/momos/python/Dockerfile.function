@@ -9,5 +9,6 @@ ENV MOMOS_IMAGE_NAME=$MOMOS_IMAGE_NAME
 WORKDIR /function
 COPY . /function
 RUN pip install --no-cache-dir -r requirements.txt
+RUN touch __init__.py
 
 CMD ["python3", "__main__.py"]

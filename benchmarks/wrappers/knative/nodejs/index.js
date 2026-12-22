@@ -5,14 +5,17 @@ const crypto = require('crypto');
 const os = require('os');
 
 const PORT = process.env.PORT || 8080;
-const COLD_MARKER = path.join('/tmp', 'cold_run');
+let readyAt = null;
+let firstInvocation = true;
 
-function isColdStart() {
-  if (fs.existsSync(COLD_MARKER)) {
+function isColdStart(sentAtMs) {
+  if (!firstInvocation) {
     return false;
   }
-  fs.closeSync(fs.openSync(COLD_MARKER, 'w'));
-  return true;
+  firstInvocation = false;
+  const sentAt = Number(sentAtMs);
+  return readyAt === null || sentAtMs === undefined || !Number.isFinite(sentAt)
+    || sentAt / 1000 < readyAt;
 }
 
 const server = http.createServer((req, res) => {
@@ -34,9 +37,6 @@ const server = http.createServer((req, res) => {
   let body = '';
   req.on('data', (chunk) => { body += chunk; });
   req.on('end', async () => {
-    const begin = Date.now() / 1000;
-    const cold = isColdStart();
-
     let args = {};
     try {
       args = body ? JSON.parse(body) : {};
@@ -48,31 +48,43 @@ const server = http.createServer((req, res) => {
 
     const requestId = args['request-id'] || crypto.randomUUID();
     delete args['request-id'];
+    const cold = isColdStart(args['invocation-timestamp']);
+    delete args['invocation-timestamp'];
 
     // Storage credentials arrive as deploy-time env vars, already set in
     // process.env by the time this process starts -- no payload
     // extraction needed here, unlike Momos.
 
-    let result, status;
-    const fnStart = process.hrtime();
+    let result, status, func;
     try {
-      const func = require('/function/function.js');
-      result = await func.handler(args);
-      status = 'ok';
+      func = require('/function/function.js');
     } catch (e) {
       result = { error: e.message };
       status = 'error';
     }
+    const cpuStart = process.cpuUsage();
+    const begin = Date.now() / 1000;
+    const fnStart = process.hrtime();
+    if (func) {
+      try {
+        result = await func.handler(args);
+        status = 'ok';
+      } catch (e) {
+        result = { error: e.message };
+        status = 'error';
+      }
+    }
     const fnElapsed = process.hrtime(fnStart);
     const resultsTimeMicro = fnElapsed[0] * 1e6 + fnElapsed[1] / 1e3;
-
     const end = Date.now() / 1000;
+    const cpu = process.cpuUsage(cpuStart);
 
     const output = {
       begin: String(begin),
       end: String(end),
       request_id: requestId,
       results_time: resultsTimeMicro,
+      cpu_time: cpu.user + cpu.system,
       is_cold: cold,
       container_id: os.hostname(),
       result: { result: result, status: status },
@@ -84,5 +96,6 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
+  readyAt = Date.now() / 1000;
   console.log(`Knative worker listening on port ${PORT}`);
 });

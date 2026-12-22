@@ -2,7 +2,22 @@ const path = require('path'), fs = require('fs');
 const os = require('os');
 const http = require('http');
 
+let readyAt = null;
+let firstInvocation = true;
+
+function isColdStart(sentAtMs) {
+  if (!firstInvocation) {
+    return false;
+  }
+  firstInvocation = false;
+  const sentAt = Number(sentAtMs);
+  return readyAt === null || sentAtMs === undefined || !Number.isFinite(sentAt)
+    || sentAt / 1000 < readyAt;
+}
+
 async function main(args) {
+  var is_cold = isColdStart(args['invocation-timestamp']);
+  delete args['invocation-timestamp'];
 
   var minio_args = ["MINIO_STORAGE_CONNECTION_URL", "MINIO_STORAGE_ACCESS_KEY", "MINIO_STORAGE_SECRET_KEY"];
   minio_args.forEach(function(arg){
@@ -21,18 +36,14 @@ async function main(args) {
   }
 
   var func = require('/function/function.js');
+  var cpuStart = process.cpuUsage();
   var begin = Date.now() / 1000;
   var start = process.hrtime();
   var ret = await func.handler(args);
   var elapsed = process.hrtime(start);
   var end = Date.now() / 1000;
   var micro = elapsed[1] / 1e3 + elapsed[0] * 1e6;
-  var is_cold = false;
-  var fname = path.join('/tmp', 'cold_run');
-  if (!fs.existsSync(fname)) {
-    is_cold = true;
-    fs.closeSync(fs.openSync(fname, 'w'));
-  }
+  var cpu = process.cpuUsage(cpuStart);
 
   // Get request ID from environment or generate one
   var request_id = process.env.X_CALL_ID || process.env.__OPENFAAS_INVOCATION_ID || 'unknown';
@@ -41,6 +52,7 @@ async function main(args) {
     begin: begin,
     end: end,
     compute_time: micro,
+    cpu_time: cpu.user + cpu.system,
     results_time: 0,
     result: ret,
     request_id: request_id,
@@ -90,5 +102,6 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
+  readyAt = Date.now() / 1000;
   console.log(`Listening on port ${PORT}`);
 });

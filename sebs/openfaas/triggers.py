@@ -95,6 +95,7 @@ class HTTPTrigger(Trigger):
 
     def sync_invoke(self, payload: dict) -> ExecutionResult:
         self.logging.debug(f"Invoke function {self.url}")
+        payload = {**payload, "invocation-timestamp": int(time.time() * 1000)}
         return self._http_invoke(payload, self.url, False)
 
     def async_invoke(self, payload: dict) -> concurrent.futures.Future:

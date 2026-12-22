@@ -519,11 +519,13 @@
         "deployment": {
           "files": [
             "index.js",
-            "storage.js"
+            "storage.js",
+            "nosql.js"
           ],
           "packages": {
             "minio": "7.0.16",
-            "uuid": "^9.0.0"
+            "uuid": "^9.0.0",
+            "aws-sdk": "2.1692.0"
           }
         }
       }
@@ -555,7 +557,8 @@
             "requirements.txt"
           ],
           "packages": [
-            "redis\n"
+            "redis\n",
+            "prometheus-client\n"
           ],
           "module_packages": {
             "storage": [
@@ -583,12 +586,15 @@
         "deployment": {
           "files": [
             "index.js",
-            "storage.js"
+            "storage.js",
+            "nosql.js"
           ],
           "packages": {
             "redis": "^4.6.0",
             "minio": "7.0.16",
-            "uuid": "^9.0.0"
+            "uuid": "^9.0.0",
+            "aws-sdk": "2.1692.0",
+            "prom-client": "^15.1.0"
           }
         }
       }
@@ -647,11 +653,13 @@
         "deployment": {
           "files": [
             "index.js",
-            "storage.js"
+            "storage.js",
+            "nosql.js"
           ],
           "packages": {
             "minio": "7.0.16",
-            "uuid": "^9.0.0"
+            "uuid": "^9.0.0",
+            "aws-sdk": "2.1692.0"
           }
         }
       }
