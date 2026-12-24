@@ -1,5 +1,9 @@
 # Copyright 2020-2025 ETH Zurich and the SeBS authors. All rights reserved.
 import datetime
+import os
+
+os.environ["OMP_NUM_THREADS"] = "1"
+
 import igraph
 
 def handler(event):
@@ -9,6 +13,7 @@ def handler(event):
         import random
 
         random.seed(event["seed"])
+        igraph.set_random_number_generator(random)
 
     graph_generating_begin = datetime.datetime.now()
     graph = igraph.Graph.Barabasi(size, 10)

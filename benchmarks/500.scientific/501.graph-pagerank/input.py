@@ -3,7 +3,8 @@
 size_generators = {
     'test' : 10,
     'small' : 10000,
-    'large': 100000
+    'large': 100000,
+    'xlarge': 500000
 }
 
 # Expected pagerank[0] values for Barabasi(size, 10) graphs with seed=42.
@@ -16,6 +17,7 @@ expected_pagerank = {
         10: 0.1,
         10000: 0.00121224809,
         100000: 0.00033384438552589015,
+        500000: 0.00014372588469015497,
     },
     "nodejs": {
         10: 0.1,

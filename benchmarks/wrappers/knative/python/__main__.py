@@ -1,6 +1,7 @@
 import datetime
 import json
 import os
+import signal
 import socket
 import sys
 import threading
@@ -82,5 +83,6 @@ def main():
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
     ready_at = time.time()
     app.run(host="0.0.0.0", port=PORT)

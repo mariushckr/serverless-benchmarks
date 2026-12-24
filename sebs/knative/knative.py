@@ -160,7 +160,9 @@ class Knative(System):
     def host_header_for(self, func_name: str) -> str:
         return f"{func_name}.default.{self.config.domain_suffix}"
 
-    def _deploy_to_all_clusters(self, func_name: str, image_uri: str, env_args: List[str]):
+    def _deploy_to_all_clusters(
+        self, func_name: str, image_uri: str, env_args: List[str], memory_mb: int
+    ):
         """
         Deploy (create-or-update) on EVERY cluster's kubeconfig
         individually -- kn has no concept of a shared gateway to deploy
@@ -178,6 +180,9 @@ class Knative(System):
                 "service", "create", func_name,
                 "--image", image_uri,
                 "--port", "8080",
+                "--concurrency-limit", "1",
+                "--request", f"memory={memory_mb}Mi",
+                "--timeout", "600",
                 "--force",
                 *env_args,
             ]
@@ -225,7 +230,9 @@ class Knative(System):
         self.logging.info(f"Creating Knative function {func_name} → image {container_uri}.")
 
         env_args = self.storage_env_args(code_package)
-        self._deploy_to_all_clusters(func_name, container_uri, env_args)
+        self._deploy_to_all_clusters(
+            func_name, container_uri, env_args, code_package.benchmark_config.memory
+        )
 
         function_cfg = KnativeFunctionConfig.from_benchmark(code_package)
         function_cfg.docker_image = container_uri
@@ -249,7 +256,9 @@ class Knative(System):
         function = cast(KnativeFunction, function)
 
         env_args = self.storage_env_args(code_package)
-        self._deploy_to_all_clusters(function.name, container_uri, env_args)
+        self._deploy_to_all_clusters(
+            function.name, container_uri, env_args, code_package.benchmark_config.memory
+        )
         function.config.docker_image = container_uri
 
     def update_function_configuration(self, cached_function: Function, benchmark: Benchmark):

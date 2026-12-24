@@ -48,7 +48,7 @@ class HTTPTrigger(Trigger):
                 self.gateway_url,
                 json=payload,
                 headers={"Host": self.host_header},
-                timeout=120,
+                timeout=600,
             )
             resp.raise_for_status()
             data = resp.json()

@@ -18,7 +18,7 @@ class storage:
             import urllib3
             from datetime import timedelta
 
-            timeout = timedelta(seconds=1).seconds
+            timeout = timedelta(seconds=10).seconds
 
             mgr = urllib3.PoolManager(
                 timeout=urllib3.util.Timeout(connect=timeout, read=timeout),

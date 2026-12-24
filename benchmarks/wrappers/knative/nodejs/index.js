@@ -95,6 +95,8 @@ const server = http.createServer((req, res) => {
   });
 });
 
+process.on('SIGTERM', () => process.exit(0));
+
 server.listen(PORT, '0.0.0.0', () => {
   readyAt = Date.now() / 1000;
   console.log(`Knative worker listening on port ${PORT}`);

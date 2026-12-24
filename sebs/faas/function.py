@@ -60,6 +60,8 @@ class ExecutionTimes:
         self.client = 0
         self.initialization = 0
         self.benchmark = 0
+        self.http_startup = 0
+        self.http_first_byte_return = 0
 
     @staticmethod
     def deserialize(cached_obj: dict) -> "ExecutionTimes":
