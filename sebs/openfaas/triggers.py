@@ -2,7 +2,6 @@ import concurrent.futures
 import datetime
 import json
 import subprocess
-import time
 from typing import Dict, List, Optional
 
 from sebs.faas.function import ExecutionResult, Trigger
@@ -94,9 +93,26 @@ class HTTPTrigger(Trigger):
         return Trigger.TriggerType.HTTP
 
     def sync_invoke(self, payload: dict) -> ExecutionResult:
+        import requests
+
         self.logging.debug(f"Invoke function {self.url}")
-        payload = {**payload, "invocation-timestamp": int(time.time() * 1000)}
-        return self._http_invoke(payload, self.url, False)
+        begin = datetime.datetime.now()
+        payload = {**payload, "invocation-timestamp": int(begin.timestamp() * 1000)}
+        try:
+            resp = requests.post(self.url, json=payload, timeout=600)
+            resp.raise_for_status()
+            data = resp.json()
+        except Exception as e:
+            end = datetime.datetime.now()
+            self.logging.error(f"Invocation failed for {self.fname}: {e}")
+            faas_result = ExecutionResult.from_times(begin, end)
+            faas_result.stats.failure = True
+            return faas_result
+        end = datetime.datetime.now()
+        faas_result = ExecutionResult.from_times(begin, end)
+        faas_result.parse_benchmark_output(data)
+        faas_result.request_id = data.get("request_id", "")
+        return faas_result
 
     def async_invoke(self, payload: dict) -> concurrent.futures.Future:
         pool = concurrent.futures.ThreadPoolExecutor()

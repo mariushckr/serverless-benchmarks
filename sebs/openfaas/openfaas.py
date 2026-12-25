@@ -148,7 +148,9 @@ class OpenFaaS(System):
 
         return envs
 
-    def _deploy_to_all_clusters(self, func_name: str, image_uri: str, storage_env_args: List[str]):
+    def _deploy_to_all_clusters(
+        self, func_name: str, image_uri: str, storage_env_args: List[str], memory_mb: int
+    ):
         """
         Deploy (create-or-update) the function on EVERY cluster gateway
         individually, bypassing the load balancer. faas-cli deploy internally
@@ -162,13 +164,8 @@ class OpenFaaS(System):
         entirely, and ensures the function is actually available on every
         cluster the LB might route an invocation to.
 
-        Autoscaling labels: without these, every function deploys pinned at
-        a single replica regardless of load -- confirmed empirically by
-        watching `kubectl get deploy` stay at 1/1 throughout a real
-        concurrent batch run. scale.max is capped at 5, matching OpenFaaS
-        CE's documented per-function replica limit (confirmed via OpenFaaS's
-        own docs); requesting more than that would just be silently unused
-        headroom.
+        Fixed at 5 replicas, the CE maximum: the wrapper runs one call at a time like Knative,
+        and CE only scales above 5 requests/s per function, which slow functions never reach.
         """
         for cluster_gateway in self.config.cluster_gateways:
             cmd = [
@@ -176,9 +173,9 @@ class OpenFaaS(System):
                 "--image", image_uri,
                 "--name", func_name,
                 "--gateway", cluster_gateway,
-                "--label", "com.openfaas.scale.min=1",
+                "--label", "com.openfaas.scale.min=5",
                 "--label", "com.openfaas.scale.max=5",
-                "--label", "com.openfaas.scale.factor=20",
+                "--memory-request", f"{memory_mb}Mi",
                 *storage_env_args,
             ]
 
@@ -216,7 +213,9 @@ class OpenFaaS(System):
         image_uri = container_uri
 
         storage_env_args = self.storage_arguments(code_package)
-        self._deploy_to_all_clusters(func_name, image_uri, storage_env_args)
+        self._deploy_to_all_clusters(
+            func_name, image_uri, storage_env_args, code_package.benchmark_config.memory
+        )
 
         function_cfg = OpenFaaSFunctionConfig.from_benchmark(code_package)
         function_cfg.docker_image = image_uri
@@ -275,7 +274,9 @@ class OpenFaaS(System):
         image_uri = container_uri
 
         storage_env_args = self.storage_arguments(code_package)
-        self._deploy_to_all_clusters(function.name, image_uri, storage_env_args)
+        self._deploy_to_all_clusters(
+            function.name, image_uri, storage_env_args, code_package.benchmark_config.memory
+        )
         function.config.docker_image = image_uri
 
         invoke_url = f"{self.config.gateway_url.rstrip('/')}/function/{function.name}"

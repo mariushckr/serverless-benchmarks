@@ -143,7 +143,7 @@ LOAD_LEVELS = {
 PLATFORM_LOAD_LEVELS = {
     "knative": ["high", "low"],
     "momos": ["high", "low"],
-    "openfaas": ["low"],
+    "openfaas": ["high", "low"],
 }
 
 def build_scenarios(tier_rate: dict, tier_batch: dict) -> dict:

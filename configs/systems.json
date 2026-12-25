@@ -491,7 +491,8 @@
             "requirements.txt"
           ],
           "packages": [
-            "flask>=2.0\n"
+            "flask>=2.0\n",
+            "waitress\n"
           ],
           "module_packages": {
             "storage": [

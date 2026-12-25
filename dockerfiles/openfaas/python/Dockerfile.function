@@ -1,7 +1,9 @@
 ARG BASE_IMAGE
+FROM ghcr.io/openfaas/of-watchdog:0.12.5 AS watchdog
 FROM $BASE_IMAGE
 ARG VERSION
 ENV PYTHON_VERSION=${VERSION}
+COPY --from=watchdog /fwatchdog /usr/bin/fwatchdog
 COPY . function/
 
 RUN if [ ! -f "function/__init__.py" ]; then touch function/__init__.py; fi \
@@ -9,5 +11,14 @@ RUN if [ ! -f "function/__init__.py" ]; then touch function/__init__.py; fi \
 
 RUN echo "from .function import handler" > function/__init__.py
 
-# Simple entrypoint: run __main__.py which should implement HTTP handling
-CMD ["python3", "-m", "function"]
+# of-watchdog in front of the Flask app like the python3-http template; timeouts as on the gateway
+ENV fprocess="python3 -m function"
+ENV mode="http"
+ENV upstream_url="http://127.0.0.1:5000"
+ENV PORT="5000"
+ENV exec_timeout="600s"
+ENV read_timeout="605s"
+ENV write_timeout="605s"
+ENV healthcheck_interval="5s"
+
+CMD ["fwatchdog"]
