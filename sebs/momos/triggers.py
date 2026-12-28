@@ -2,6 +2,7 @@ import concurrent.futures
 import datetime
 import json
 import subprocess
+import threading
 from typing import Dict, List, Optional
 
 from sebs.faas.function import ExecutionResult, Trigger
@@ -17,6 +18,18 @@ from sebs.faas.function import ExecutionResult, Trigger
 # internal queue and more of it genuinely reaches the system under test,
 # which is a more honest reflection of actual queued demand.
 _SHARED_EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=256)
+
+_DISPATCH_SESSIONS = threading.local()
+
+
+def _dispatch_session():
+    import requests
+
+    session = getattr(_DISPATCH_SESSIONS, "session", None)
+    if session is None:
+        session = requests.Session()
+        _DISPATCH_SESSIONS.session = session
+    return session
 
 
 class CLITrigger(Trigger):
@@ -51,7 +64,7 @@ class CLITrigger(Trigger):
 
     def sync_invoke(self, payload: dict) -> ExecutionResult:
         command = [*self.momos_cmd]
-        
+
         # Pass the payload as a JSON string via --payload
         command += ["--payload", json.dumps(payload)]
 
@@ -177,14 +190,12 @@ class HTTPTrigger(Trigger):
         fails -- callers should check for None before calling
         wait_for_result().
         """
-        import requests
-
         self.logging.debug(f"Invoke function {self.image_name} via {self.url}")
         full_payload = {**payload, **self.storage_env}
         begin = datetime.datetime.now()
 
         try:
-            resp = requests.post(
+            resp = _dispatch_session().post(
                 self.url,
                 json={"imageId": self.image_name, "payload": json.dumps(full_payload)},
                 timeout=10,

@@ -151,8 +151,7 @@ class Stream(Experiment):
                 futures.append(fut)
                 arrival_times.append(fire_time - start)
 
-            gap = rng.expovariate(workload["rate"])
-            next_arrival = fire_time + gap
+            next_arrival += rng.expovariate(workload["rate"])
 
         error_count = 0
         errors: List[str] = []
